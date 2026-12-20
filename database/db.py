@@ -1,4 +1,5 @@
 import sqlite3, os, hashlib, datetime
+from utils import padronizar_objeto, padronizar_retirada
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "achados_perdidos.db")
 
@@ -105,7 +106,7 @@ def inicializar():
     arquivar_objetos_antigos()
 
 
-# ── Arquivamento automático ───────────────────────────────────────────────────
+# Arquivamento automático 
 
 def arquivar_objetos_antigos():
     limite = datetime.date.today() - datetime.timedelta(days=90)
@@ -137,7 +138,7 @@ def arquivar_objetos_antigos():
     conn.close()
 
 
-# ── Usuários ──────────────────────────────────────────────────────────────────
+# Usuários 
 
 def autenticar_usuario(nome: str, senha: str):
     conn = get_conn()
@@ -169,7 +170,7 @@ def deletar_usuario(id_usuario: int):
     conn.commit(); conn.close()
 
 
-# ── Objetos ───────────────────────────────────────────────────────────────────
+# Objetos 
 
 def proximo_id_objeto() -> str:
     ano  = datetime.date.today().year
@@ -184,6 +185,7 @@ def proximo_id_objeto() -> str:
     return f"{ultimo + 1:03d}/{ano}"
 
 def inserir_objeto(dados: dict):
+    dados = padronizar_objeto(dados)
     conn = get_conn()
     conn.execute("""INSERT INTO objetos
        (id, nome, descricao, data_encontrada, local_encontrado,
@@ -195,6 +197,7 @@ def inserir_objeto(dados: dict):
                   dados["id"], dados.get("nome",""))
 
 def listar_objetos():
+    
     conn = get_conn()
     rows = conn.execute("""
         SELECT * FROM objetos
@@ -205,6 +208,16 @@ def listar_objetos():
     conn.close()
     return [dict(r) for r in rows]
 
+def listar_anos():
+    from datetime import date
+    conn = get_conn()
+    rows = conn.execute(""" SELECT DISTINCT SUBSTR(id, INSTR(id,'/')+1) AS ano FROM objetoS
+                            WHERE INSTR(id,'/') > 0 """).fetchall()
+    conn.close()
+    anos = {r["ano"] for r in rows if r["ano"]}
+    anos.add(str(date.today().year))
+    return sorted(anos, reverse=True)
+
 def buscar_objeto(id_objeto: str):
     conn = get_conn()
     row  = conn.execute("SELECT * FROM objetos WHERE id = ?", (id_objeto,)).fetchone()
@@ -212,6 +225,7 @@ def buscar_objeto(id_objeto: str):
     return dict(row) if row else None
 
 def atualizar_objeto(id_obj: str, dados: dict):
+    dados = padronizar_objeto(dados)
     conn = get_conn()
     conn.execute("""UPDATE objetos SET
         nome=:nome, descricao=:descricao, data_encontrada=:data_encontrada,
@@ -238,9 +252,10 @@ def desfazer_retirada(id_obj: str, usuario: str = "sistema"):
     registrar_log(usuario, "Desfez retirada", id_obj)
 
 
-# ── Retiradas ─────────────────────────────────────────────────────────────────
+# Retiradas
 
 def registrar_retirada(dados: dict):
+    dados = padronizar_retirada(dados)
     conn = get_conn()
     conn.execute("""INSERT INTO retiradas
        (id_objeto, nome_retirante, documento, empresa, data_retirada, id_usuario_retirada)
@@ -273,6 +288,7 @@ def buscar_retirada_por_objeto(id_objeto: str):
     return dict(row) if row else None
 
 def atualizar_retirada(id_retirada: int, dados: dict):
+    dados = padronizar_retirada(dados)
     conn = get_conn()
     conn.execute("""
         UPDATE retiradas SET
@@ -285,7 +301,7 @@ def atualizar_retirada(id_retirada: int, dados: dict):
     conn.commit()
     conn.close()
 
-# ── Log de atividades ─────────────────────────────────────────────────────────
+# Log de atividades
 
 def registrar_log(usuario: str, acao: str, id_objeto: str = None, detalhe: str = None):
     conn = get_conn()
@@ -322,7 +338,7 @@ def mover_banco_para_appdata():
     DB_PATH = destino
 
 
-# ── Configuração (nome da empresa / logo do formulário) ───────────────────────
+# Configuração (nome da empresa / logo do formulário) 
 
 def obter_config(chave: str, padrao: str = "") -> str:
     conn = get_conn()

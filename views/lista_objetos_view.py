@@ -3,7 +3,7 @@ from tkinter import messagebox
 import os, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from database.db import (listar_objetos, atualizar_objeto, excluir_objeto,
+from database.db import (listar_objetos,listar_anos, atualizar_objeto, excluir_objeto,
                           desfazer_retirada, buscar_retirada_por_objeto,
                           atualizar_retirada, registrar_log)
 from utils import aplicar_mascara_data, aplicar_mascara_documento
@@ -60,6 +60,12 @@ class ListaObjetosView(ctk.CTkFrame):
             values=["Todos", "Disponível", "Retirado", "Arquivado"],
             variable=self.filtro_var, command=self._filtrar, width=340,
         ).pack(side="right")
+        
+        anos = listar_anos()
+        self.ano_var = ctk.StringVar(value=anos[0])
+        ctk.CTkOptionMenu(header, values=anos + ["Todos os anos"],
+                          variable=self.ano_var, command=self._filtrar, width=140,
+        ).pack(side="right", padx=(0, 16))
 
         # Busca
         self.e_busca = ctk.CTkEntry(self,

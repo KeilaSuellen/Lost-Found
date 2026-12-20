@@ -1,4 +1,4 @@
-import sys, os
+import sys, os, re
 
 
 # ---------------------------------------------------------------------------
@@ -187,3 +187,47 @@ def logo_padrao_b64() -> str:
             return base64.b64encode(f.read()).decode("ascii")
     except Exception:
         return ""
+
+_MINUSCULAS = {"de", "da", "do", "dos", "das", "e", "em", "na", "no", "nos", "nas", "para", "com"}
+
+def formatar_nome(txt):
+    txt = re.sub(r"\s+", " ", (txt or "").strip())
+    if not txt:
+        return txt
+    todo_maiusculo = txt.isupper()
+    palavras = []
+    for i, p in enumerate(txt.split(" ")):
+        if i > 0 and p.lower() in _MINUSCULAS:
+            palavras.append(p.lower())
+        elif not todo_maiusculo and p.isupper() and 2 <= len(p) <= 4 and p.isalpha() and p.lower() not in _MINUSCULAS:
+            palavras.append(p)
+        else:
+            palavras.append("-".join(x[:1].upper() + x[1:].lower() for x in p.split("-")))
+    return " ".join(palavras)
+
+def formatar_descricao(txt):
+    txt = re.sub(r"[ \t]+", " ", (txt or "").strip())
+    if txt.isupper():
+        txt = txt.lower()
+    return txt[:1].upper() + txt[1:]
+
+def formatar_empresa(txt):
+    t = (txt or "").strip()
+    if t.isupper() and len(t) <= 4 and " " not in t:
+        return t
+    return formatar_nome(t)
+
+def padronizar_objeto(d: dict) -> dict:
+    d = dict(d)
+    for c in ("nome", "local_encontrado", "quem_encontrou"):
+        if c in d: d[c] = formatar_nome(d[c])
+    if "empresa" in d: d["empresa"] = formatar_empresa(d["empresa"])
+    if "descricao" in d: d["descricao"] = formatar_descricao(d["descricao"])
+    return d
+
+def padronizar_retirada(d: dict) -> dict:
+    d = dict(d)
+    if "nome_retirante" in d: d["nome_retirante"] = formatar_nome(d["nome_retirante"])
+    if "empresa" in d: d["empresa"] = formatar_empresa(d["empresa"])
+    return d
+

@@ -3,7 +3,7 @@ from tkinter import messagebox, filedialog
 import os, sys, threading, datetime
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from database.db import listar_objetos, listar_retiradas
+from database.db import listar_objetos, listar_retiradas,listar_anos
 
 
 class ExportacaoView(ctk.CTkFrame):
@@ -25,9 +25,17 @@ class ExportacaoView(ctk.CTkFrame):
                      font=ctk.CTkFont(size=12), text_color="gray",
                      ).pack(anchor="w", padx=32, pady=(0, 24))
 
-        # ── Opções ────────────────────────────────────────────────────────────
+        # Opções
         card = ctk.CTkFrame(self, corner_radius=10)
         card.pack(fill="x", padx=32, pady=(0, 16))
+        
+        ctk.CTkLabel(card, text='Ano:',
+                     font=ctk.CTkFont(size=13, weight="bold"), anchor="w",
+                     ).pack(anchor="w", padx=16, pady=(14, 6))
+        anos = listar_anos()
+        self.var_ano = ctk.StringVar(value=anos[0])
+        ctk.CTkOptionMenu(card, values=anos + ["Todos os anos"], variable=self.var_ano,
+                          width=160).pack(anchor="w", padx=32, pady=(0, 4))
 
         ctk.CTkLabel(card, text="Filtro de objetos:",
                      font=ctk.CTkFont(size=13, weight="bold"), anchor="w",
